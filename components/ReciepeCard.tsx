@@ -8,7 +8,7 @@ import {
 } from "react-native";
 
 interface ReciepeDetails {
-  id: string;
+  _id: string;
   image: string;
   name: string;
   prepTime: string;
@@ -17,7 +17,7 @@ interface ReciepeDetails {
   Preparation: Preparation[];
 }
 
-const ReciepeCard = ({ id, name, prepTime, image }: ReciepeDetails) => {
+const ReciepeCard = ({ _id, name, prepTime, image }: ReciepeDetails) => {
   const { width } = useWindowDimensions();
   const cardWidth = (width - 40) / 2;
 
@@ -26,7 +26,7 @@ const ReciepeCard = ({ id, name, prepTime, image }: ReciepeDetails) => {
       onPress={() => {
         router.push({
           pathname: "/(recipeDetails)/recipeDetailsPage/[id]",
-          params: { id: id },
+          params: { id: _id },
         });
       }}
       style={{ width: cardWidth }}

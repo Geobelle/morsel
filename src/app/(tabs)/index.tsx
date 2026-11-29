@@ -57,7 +57,7 @@ const Tabindex = () => {
       <FlatList
         data={randomRecipes}
         renderItem={({ item }) => <ReciepeCard {...item} />}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item._id}
         numColumns={2}
 
         columnWrapperStyle={{

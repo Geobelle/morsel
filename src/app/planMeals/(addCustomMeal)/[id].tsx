@@ -76,7 +76,7 @@ const AddCustomMeal = () => {
 
         {recipeDetails && (
           <AddMealCard
-            id={recipeDetails?.id}
+            id={recipeDetails?._id}
             name={recipeDetails?.name}
             image={recipeDetails?.image}
             prepTime={recipeDetails?.prepTime}
@@ -112,7 +112,7 @@ const AddCustomMeal = () => {
           </View>
         </View>
 
-        <View className="">
+        <View className="w-full">
           <View className="flex flex-row gap-2 mb-2">
             <Text className="font-recipe-title text-foreground text-2xl">
               Note
@@ -123,7 +123,7 @@ const AddCustomMeal = () => {
           </View>
 
           <TextInput
-            className="flex-1 border font-body text-foreground border-sage-light px-3 rounded-2xl h-20"
+            className=" border font-body text-foreground border-sage-light px-3 rounded-2xl h-20"
             value={note}
             onChangeText={setNote}
             placeholder="Add a note"

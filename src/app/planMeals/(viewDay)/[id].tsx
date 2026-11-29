@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import MealOptionsMenu from "../../../../components/MealOptionsMenu";
 import { icons } from "../../../../constants/icons";
 
 export interface Meal {
@@ -43,8 +44,10 @@ const ViewDay = () => {
       }
     };
 
-    fetchTodaysMeal();
-  });
+    if (id) {
+      fetchTodaysMeal();
+    }
+  }, [id]);
 
   const getMeal = (mealName: string) => {
     return daysMeal?.meals.find(
@@ -62,10 +65,109 @@ const ViewDay = () => {
 
   const customMeals =
     daysMeal?.meals.filter((meal) => meal.type === "custom") || [];
+
+  // Reusable section for default meals
+  const renderMealSection = (mealName: string) => {
+    const meal = getMeal(mealName);
+
+    const recipe =
+      meal?.recipe && typeof meal.recipe === "object"
+        ? (meal.recipe as ReciepeDetails)
+        : null;
+
+    return (
+      <View>
+        <Text className="text-foreground font-recipe-title text-xl">
+          {mealName}
+        </Text>
+
+        {recipe ? (
+          <View className="my-3 flex-row items-center bg-cream p-3 rounded-2xl">
+            <Pressable
+              onPress={() => {
+                if (!meal) return;
+
+                router.push({
+                  pathname: "/planMeals/(mealDetails)/[id]",
+                  params: {
+                    id: meal._id,
+                    date: id,
+                    mealName: meal.name,
+                  },
+                });
+              }}
+              className="flex-1 flex-row items-center gap-3"
+            >
+              <Image
+                source={{ uri: recipe.image }}
+                className="w-24 h-24 rounded-2xl"
+                resizeMode="cover"
+              />
+
+              <View className="flex-1">
+                <Text className="text-foreground font-recipe-title text-lg">
+                  {recipe.name}
+                </Text>
+
+                {meal?.note ? (
+                  <Text className="text-primary-dark text-xs font-body mt-1">
+                    {meal.note}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+
+            <MealOptionsMenu
+              id={`${mealName.toLowerCase()}-menu`}
+              onEdit={() => {
+                // We'll connect this next
+              }}
+              onReplaceRecipe={() => {
+                router.push({
+                  pathname: "/planMeals/selectRecipe",
+                  params: {
+                    date: id,
+                    mealName: mealName,
+                  },
+                });
+              }}
+              onAddNote={() => {
+                // We'll connect this next
+              }}
+              onDelete={() => {
+                // We'll connect this next
+              }}
+            />
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => {
+              router.push({
+                pathname: "/planMeals/selectRecipe",
+                params: {
+                  date: id,
+                  mealName: mealName,
+                },
+              });
+            }}
+            className="my-3 py-3 border border-dashed border-primary w-full rounded-2xl flex-row gap-2 items-center bg-sage-light justify-center"
+          >
+            <Ionicons name="add-circle" size={30} color="#53765B" />
+
+            <Text className="text-primary-dark font-button text-lg">
+              Add Meal
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  };
+
   return (
     <SafeAreaView className="flex-1 p-5 bg-background">
       <ScrollView showsVerticalScrollIndicator={false}>
         <View>
+          {/* Header */}
           <View className="flex mb-8 flex-row relative items-center">
             <Pressable
               onPress={() => {
@@ -84,237 +186,20 @@ const ViewDay = () => {
             </Pressable>
 
             <Text className="text-primary-dark font-heading text-3xl absolute left-0 right-0 text-center">
-              {getDisplayDate(id)}
+              {id ? getDisplayDate(id) : ""}
             </Text>
           </View>
 
-          <View>
-            <Text className="text-foreground font-recipe-title text-xl">
-              Breakfast
-            </Text>
+          {/* Default Meals */}
+          {renderMealSection("Breakfast")}
 
-            {getMeal("Breakfast")?.recipe &&
-            typeof getMeal("Breakfast")?.recipe === "object" ? (
-              <Pressable
-                onPress={() => {
-                  // You can add your edit/replace recipe navigation here
-                }}
-                className="my-3 flex-row items-center gap-3 bg-cream p-3 rounded-2xl"
-              >
-                <Image
-                  source={{
-                    uri: (getMeal("Breakfast")?.recipe as ReciepeDetails).image,
-                  }}
-                  className="w-24 h-24 rounded-2xl"
-                  resizeMode="cover"
-                />
+          {renderMealSection("Lunch")}
 
-                <View className="flex-1">
-                  <Text className="text-foreground font-recipe-title text-lg">
-                    {(getMeal("Breakfast")?.recipe as ReciepeDetails).name}
-                  </Text>
+          {renderMealSection("Dinner")}
 
-                  <View className="flex-row items-center gap-1 mt-1">
-                    {getMeal("Breakfast")?.note ? (
-                      <Text className="text-primary-dark text-xs font-body mt-1">
-                        {getMeal("Breakfast")?.note}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-              </Pressable>
-            ) : (
-              <Pressable
-                onPress={() => {
-                  router.push({
-                    pathname: "/planMeals/selectRecipe",
-                    params: {
-                      date: id,
-                    },
-                  });
-                }}
-                className="my-3 py-3 border border-dashed border-primary w-full rounded-2xl flex-row gap-2 items-center bg-sage-light justify-center"
-              >
-                <Ionicons name="add-circle" size={30} color="#53765B" />
+          {renderMealSection("Snacks")}
 
-                <Text className="text-primary-dark font-button text-lg">
-                  Add Meal
-                </Text>
-              </Pressable>
-            )}
-          </View>
-
-          <View>
-            <Text className="text-foreground font-recipe-title text-xl">
-              Lunch
-            </Text>
-
-            {getMeal("Lunch")?.recipe &&
-            typeof getMeal("Lunch")?.recipe === "object" ? (
-              <Pressable
-                onPress={() => {
-                  // You can add your edit/replace recipe navigation here
-                }}
-                className="my-3 flex-row items-center gap-3 bg-cream p-3 rounded-2xl"
-              >
-                <Image
-                  source={{
-                    uri: (getMeal("Lunch")?.recipe as ReciepeDetails).image,
-                  }}
-                  className="w-24 h-24 rounded-2xl"
-                  resizeMode="cover"
-                />
-
-                <View className="flex-1">
-                  <Text className="text-foreground font-recipe-title text-lg">
-                    {(getMeal("Lunch")?.recipe as ReciepeDetails).name}
-                  </Text>
-
-                  <View className="flex-row items-center gap-1 mt-1">
-                    {getMeal("Lunch")?.note ? (
-                      <Text className="text-primary-dark text-xs font-body mt-1">
-                        {getMeal("Lunch")?.note}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-              </Pressable>
-            ) : (
-              <Pressable
-                onPress={() => {
-                  router.push({
-                    pathname: "/planMeals/selectRecipe",
-                    params: {
-                      date: id,
-                      mealName: "Lunch",
-                    },
-                  });
-                }}
-                className="my-3 py-3 border border-dashed border-primary w-full rounded-2xl flex-row gap-2 items-center bg-sage-light justify-center"
-              >
-                <Ionicons name="add-circle" size={30} color="#53765B" />
-
-                <Text className="text-primary-dark font-button text-lg">
-                  Add Meal
-                </Text>
-              </Pressable>
-            )}
-          </View>
-
-          <View>
-            <Text className="text-foreground font-recipe-title text-xl">
-              Dinner
-            </Text>
-
-            {getMeal("Dinner")?.recipe &&
-            typeof getMeal("Dinner")?.recipe === "object" ? (
-              <Pressable
-                onPress={() => {
-                  // You can add your edit/replace recipe navigation here
-                }}
-                className="my-3 flex-row items-center gap-3 bg-cream p-3 rounded-2xl"
-              >
-                <Image
-                  source={{
-                    uri: (getMeal("Dinner")?.recipe as ReciepeDetails).image,
-                  }}
-                  className="w-24 h-24 rounded-2xl"
-                  resizeMode="cover"
-                />
-
-                <View className="flex-1">
-                  <Text className="text-foreground font-recipe-title text-lg">
-                    {(getMeal("Dinner")?.recipe as ReciepeDetails).name}
-                  </Text>
-
-                  <View className="flex-row items-center gap-1 mt-1">
-                    {getMeal("Dinner")?.note ? (
-                      <Text className="text-primary-dark text-xs font-body mt-1">
-                        {getMeal("Dinner")?.note}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-              </Pressable>
-            ) : (
-              <Pressable
-                onPress={() => {
-                  router.push({
-                    pathname: "/planMeals/selectRecipe",
-                    params: {
-                      date: id,
-                      mealName: "Dinner",
-                    },
-                  });
-                }}
-                className="my-3 py-3 border border-dashed border-primary w-full rounded-2xl flex-row gap-2 items-center bg-sage-light justify-center"
-              >
-                <Ionicons name="add-circle" size={30} color="#53765B" />
-
-                <Text className="text-primary-dark font-button text-lg">
-                  Add Meal
-                </Text>
-              </Pressable>
-            )}
-          </View>
-
-          <View>
-            <Text className="text-foreground font-recipe-title text-xl">
-              Snacks
-            </Text>
-
-            {getMeal("Snacks")?.recipe &&
-            typeof getMeal("Snacks")?.recipe === "object" ? (
-              <Pressable
-                onPress={() => {
-                  // You can add your edit/replace recipe navigation here
-                }}
-                className="my-3 flex-row items-center gap-3 bg-cream p-3 rounded-2xl"
-              >
-                <Image
-                  source={{
-                    uri: (getMeal("Snacks")?.recipe as ReciepeDetails).image,
-                  }}
-                  className="w-24 h-24 rounded-2xl"
-                  resizeMode="cover"
-                />
-
-                <View className="flex-1">
-                  <Text className="text-foreground font-recipe-title text-lg">
-                    {(getMeal("Snacks")?.recipe as ReciepeDetails).name}
-                  </Text>
-
-                  <View className="flex-row items-center gap-1 mt-1">
-                    {getMeal("Snacks")?.note ? (
-                      <Text className="text-primary-dark text-xs font-body mt-1">
-                        {getMeal("Snacks")?.note}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-              </Pressable>
-            ) : (
-              <Pressable
-                onPress={() => {
-                  router.push({
-                    pathname: "/planMeals/selectRecipe",
-                    params: {
-                      date: id,
-                      mealName: "Snacks",
-                    },
-                  });
-                }}
-                className="my-3 py-3 border border-dashed border-primary w-full rounded-2xl flex-row gap-2 items-center bg-sage-light justify-center"
-              >
-                <Ionicons name="add-circle" size={30} color="#53765B" />
-
-                <Text className="text-primary-dark font-button text-lg">
-                  Add Meal
-                </Text>
-              </Pressable>
-            )}
-          </View>
-
+          {/* Custom Meals */}
           {customMeals.length > 0 && (
             <View className="mt-4">
               <Text className="text-foreground font-recipe-title text-xl mb-3">
@@ -324,7 +209,7 @@ const ViewDay = () => {
               {customMeals.map((meal) => {
                 const recipe =
                   meal.recipe && typeof meal.recipe === "object"
-                    ? meal.recipe
+                    ? (meal.recipe as ReciepeDetails)
                     : null;
 
                 return (
@@ -334,24 +219,60 @@ const ViewDay = () => {
                     </Text>
 
                     {recipe && (
-                      <View className="my-2 flex-row items-center gap-3 bg-cream p-3 rounded-2xl">
-                        <Image
-                          source={{ uri: recipe.image }}
-                          className="w-24 h-24 rounded-2xl"
-                          resizeMode="cover"
-                        />
+                      <View className="my-2 flex-row items-center bg-cream p-3 rounded-2xl">
+                        <Pressable
+                          onPress={() => {
+                            router.push({
+                              pathname: "/planMeals/(mealDetails)/[id]",
+                              params: {
+                                id: meal._id,
+                                date: id,
+                                mealName: meal.name,
+                              },
+                            });
+                          }}
+                          className="flex-1 flex-row items-center gap-3"
+                        >
+                          <Image
+                            source={{ uri: recipe.image }}
+                            className="w-24 h-24 rounded-2xl"
+                            resizeMode="cover"
+                          />
 
-                        <View className="flex-1">
-                          <Text className="text-foreground font-recipe-title text-lg">
-                            {recipe.name}
-                          </Text>
-
-                          {meal.note ? (
-                            <Text className="text-foreground font-body mt-1">
-                              {meal.note}
+                          <View className="flex-1">
+                            <Text className="text-foreground font-recipe-title text-lg">
+                              {recipe.name}
                             </Text>
-                          ) : null}
-                        </View>
+
+                            {meal.note ? (
+                              <Text className="text-primary-dark text-xs font-body mt-1">
+                                {meal.note}
+                              </Text>
+                            ) : null}
+                          </View>
+                        </Pressable>
+
+                        <MealOptionsMenu
+                          id={`custom-meal-${meal._id}`}
+                          onEdit={() => {
+                            // We'll connect this next
+                          }}
+                          onReplaceRecipe={() => {
+                            router.push({
+                              pathname: "/planMeals/selectRecipe",
+                              params: {
+                                date: id,
+                                mealName: meal.name,
+                              },
+                            });
+                          }}
+                          onAddNote={() => {
+                            // We'll connect this next
+                          }}
+                          onDelete={() => {
+                            // We'll connect this next
+                          }}
+                        />
                       </View>
                     )}
                   </View>
@@ -360,6 +281,7 @@ const ViewDay = () => {
             </View>
           )}
 
+          {/* Add Another Meal */}
           <Pressable
             onPress={() => {
               router.push({
@@ -370,7 +292,7 @@ const ViewDay = () => {
                 },
               });
             }}
-            className="bg-primary-dark py-4  items-center rounded-full mt-6"
+            className="bg-primary-dark py-4 items-center rounded-full mt-6"
           >
             <Text className="text-xl font-button text-background">
               Add another meal

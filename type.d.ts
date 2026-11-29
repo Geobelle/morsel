@@ -16,7 +16,7 @@ declare global {
   }
 
   interface ReciepeDetails {
-    id: string;
+    _id: string;
     image: string;
     name: string;
     prepTime: string;
