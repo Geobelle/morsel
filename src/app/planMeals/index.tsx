@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import ConfirmModal from "../../../components/ConfirmModal";
 import MealCalendar from "../../../components/MealCalender";
 import MealOptionsMenu from "../../../components/MealOptionsMenu";
 import { icons } from "../../../constants/icons";
@@ -31,6 +32,12 @@ const PlanPage = () => {
 
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [daysMeal, setDaysMeal] = useState<MealPlan | null>(null);
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [selectedMealToDelete, setSelectedMealToDelete] = useState<Meal | null>(
+    null,
+  );
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const mealTypes = ["Breakfast", "Lunch", "Dinner", "Snacks"];
 
@@ -97,6 +104,37 @@ const PlanPage = () => {
     });
   };
 
+  // Delete selected meal after confirmation
+  const handleDeleteMeal = async () => {
+    if (!selectedMealToDelete?._id) return;
+
+    setIsDeleting(true);
+
+    try {
+      await request(`/api/planMeals/deleteMeal/${selectedMealToDelete._id}`, {
+        method: "DELETE",
+      });
+
+      setDaysMeal((prev) =>
+        prev
+          ? {
+              ...prev,
+              meals: prev.meals.filter(
+                (meal) => meal._id !== selectedMealToDelete._id,
+              ),
+            }
+          : null,
+      );
+
+      setShowDeleteModal(false);
+      setSelectedMealToDelete(null);
+    } catch (error) {
+      console.error("Error deleting meal:", error);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   // Reusable default meal section
   const renderMealSection = (mealName: string) => {
     const meal = getMeal(mealName);
@@ -146,18 +184,9 @@ const PlanPage = () => {
                   },
                 });
               }}
-              onDelete={async () => {
-                try {
-                  if (!meal?._id) return;
-
-                  await request(`/api/planMeals/deleteMeal/${meal._id}`, {
-                    method: "DELETE",
-                  });
-
-                  router.push("/planMeals");
-                } catch (error) {
-                  console.error("Error deleting meal:", error);
-                }
+              onDelete={() => {
+                setSelectedMealToDelete(meal);
+                setShowDeleteModal(true);
               }}
             />
           </View>
@@ -297,22 +326,9 @@ const PlanPage = () => {
                               },
                             });
                           }}
-
-                          onDelete={async () => {
-                            try {
-                              if (!meal?._id) return;
-
-                              await request(
-                                `/api/planMeals/deleteMeal/${meal._id}`,
-                                {
-                                  method: "DELETE",
-                                },
-                              );
-
-                              router.push("/planMeals");
-                            } catch (error) {
-                              console.error("Error deleting meal:", error);
-                            }
+                          onDelete={() => {
+                            setSelectedMealToDelete(meal);
+                            setShowDeleteModal(true);
                           }}
                         />
                       </View>
@@ -331,6 +347,26 @@ const PlanPage = () => {
           </Pressable>
         </View>
       </ScrollView>
+
+      {/* Delete Meal Confirmation Modal */}
+      <ConfirmModal
+        id="delete-plan-meal-modal"
+        visible={showDeleteModal}
+        title="Delete Planned Meal?"
+        message={`Are you sure you want to delete "${selectedMealToDelete?.name || "this meal"}" from your meal plan? This action cannot be undone.`}
+        confirmText="Delete Meal"
+        cancelText="Keep Meal"
+        loadingText="Deleting..."
+        confirmColor="#D64545"
+        loading={isDeleting}
+        onCancel={() => {
+          if (!isDeleting) {
+            setShowDeleteModal(false);
+            setSelectedMealToDelete(null);
+          }
+        }}
+        onConfirm={handleDeleteMeal}
+      />
     </SafeAreaView>
   );
 };

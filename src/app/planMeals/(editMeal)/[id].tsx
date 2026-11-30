@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import AddMealCard from "../../../../components/AddMealCard";
+import ConfirmModal from "../../../../components/ConfirmModal";
 import MealCategory from "../../../../components/MealCategory";
 import { icons } from "../../../../constants/icons";
 
@@ -49,6 +50,9 @@ const EditMeal = () => {
 
   const [editedCategory, setEditedCategory] = useState<string | null>(null);
   const [editedNote, setEditedNote] = useState<string | null>(null);
+
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Fetch meal plan for the selected date
   useFocusEffect(
@@ -130,6 +134,41 @@ const EditMeal = () => {
       month: "short",
       day: "numeric",
     });
+  };
+
+  // Save meal changes after confirmation
+  const handleSaveChanges = async () => {
+    if (!selectedMeal) return;
+
+    setIsSaving(true);
+
+    try {
+      const response = await request(
+        `/api/planMeals/updateMeal/${selectedMeal._id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: specificCategory,
+            note,
+            ...(recipeId ? { recipeId } : {}),
+          }),
+        },
+      );
+
+      setShowConfirmModal(false);
+
+      router.replace({
+        pathname: "/planMeals/(mealDetails)/[id]",
+        params: {
+          id: response.updatedMealId,
+          date,
+        },
+      });
+    } catch (error) {
+      console.error("Error updating meal:", error);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -241,33 +280,7 @@ const EditMeal = () => {
 
         {/* Save Changes */}
         <Pressable
-          onPress={async () => {
-            try {
-              if (!selectedMeal) return;
-
-              const response = await request(
-                `/api/planMeals/updateMeal/${selectedMeal._id}`,
-                {
-                  method: "PATCH",
-                  body: JSON.stringify({
-                    name: specificCategory,
-                    note,
-                    ...(recipeId ? { recipeId } : {}),
-                  }),
-                },
-              );
-
-              router.replace({
-                pathname: "/planMeals/(mealDetails)/[id]",
-                params: {
-                  id: response.updatedMealId,
-                  date,
-                },
-              });
-            } catch (error) {
-              console.error("Error updating meal item:", error);
-            }
-          }}
+          onPress={() => setShowConfirmModal(true)}
           className="bg-primary-dark py-4 items-center rounded-full mt-6"
         >
           <Text className="text-xl font-button text-background">
@@ -283,6 +296,25 @@ const EditMeal = () => {
           <Text className="text-xl font-button text-primary-dark">Cancel</Text>
         </Pressable>
       </ScrollView>
+
+      {/* Save Changes Confirmation Modal */}
+      <ConfirmModal
+        id="save-meal-changes-modal"
+        visible={showConfirmModal}
+        title="Save Meal Changes?"
+        message={`Are you sure you want to save the changes to "${specificCategory}"?`}
+        confirmText="Save Changes"
+        cancelText="Go Back"
+        loadingText="Saving..."
+        confirmColor="#53765B"
+        loading={isSaving}
+        onCancel={() => {
+          if (!isSaving) {
+            setShowConfirmModal(false);
+          }
+        }}
+        onConfirm={handleSaveChanges}
+      />
     </SafeAreaView>
   );
 };
