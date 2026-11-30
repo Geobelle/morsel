@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 
+import { useApi } from "@/lib/api";
 import { useClerk, useUser } from "@clerk/expo";
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
@@ -14,6 +15,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import ConfirmModal from "../../components/ConfirmModal";
 import { icons } from "../../constants/icons";
 import {
   disableMealPlanningReminders,
@@ -34,6 +36,10 @@ const SettingsPage = () => {
     useState(false);
   const [mealPlanningRemindersEnabled, setMealPlanningRemindersEnabled] =
     useState(false);
+  const { request } = useApi();
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleSaveName = async () => {
     if (!name.trim()) {
@@ -128,6 +134,29 @@ const SettingsPage = () => {
       router.replace("/(auth)/sign-in" as Href);
     } catch {
       setSignOutError("We couldn’t sign you out just now. Please try again.");
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setIsDeleting(true);
+
+    try {
+      await request("/api/auth/deleteAccount", {
+        method: "DELETE",
+      });
+
+      await signOut();
+
+      router.replace("/(auth)/sign-in" as Href);
+    } catch (error) {
+      console.error("Account deletion error:", error);
+
+      Alert.alert(
+        "Deletion failed",
+        "We couldn't delete your account. Please try again.",
+      );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -312,7 +341,11 @@ const SettingsPage = () => {
             </Pressable>
           </View>
 
-          <Pressable className="flex-row items-center gap-3">
+          <Pressable
+            onPress={() => setShowDeleteModal(true)}
+            disabled={isDeleting}
+            className="min-h-14 items-center flex-row gap-2 justify-center rounded-full border border-red-600"
+          >
             <Ionicons name="trash-outline" size={22} color="#C0392B" />
             <Text className="text-red-600 font-ingredient text-base">
               Delete Account
@@ -375,6 +408,23 @@ const SettingsPage = () => {
           </View>
         </View>
       </Modal>
+      <ConfirmModal
+        id="delete-account-modal"
+        visible={showDeleteModal}
+        title="Delete Your Account?"
+        message="This will permanently delete your account, recipes, pantry items, meal plans, and shopping lists. This action cannot be undone."
+        confirmText="Delete Account"
+        cancelText="Keep Account"
+        loadingText="Deleting Account..."
+        confirmColor="#C0392B"
+        loading={isDeleting}
+        onCancel={() => {
+          if (!isDeleting) {
+            setShowDeleteModal(false);
+          }
+        }}
+        onConfirm={handleDeleteAccount}
+      />
     </SafeAreaView>
   );
 };

@@ -70,13 +70,15 @@ const ShoppingList = () => {
     fetchOptionalList();
   }, [isFocused, refreshKey]);
 
+  const refreshLists = () => {
+    setRefreshKey((prev) => prev + 1);
+  };
+
   return (
     <SafeAreaView className="flex-1 p-6   bg-background">
       <View className="flex mb-6 flex-row relative items-center">
         <Pressable
-          onPress={() => {
-            router.back();
-          }}
+          onPress={() => router.push("/(tabs)")}
           className="bg-sage-light rounded-full p-3 z-50"
         >
           <Image
@@ -118,9 +120,7 @@ const ShoppingList = () => {
                       method: "DELETE",
                     },
                   );
-
-                  // 3. Navigate after successful creation
-                  // router.push("/(tabs)/pantry");
+                  refreshLists();
                 } catch (error) {
                   console.error("Error deleting all to buy options", error);
                 }
@@ -141,6 +141,7 @@ const ShoppingList = () => {
                   setEditingItemId(id);
                   setShowDrawer(true);
                 }}
+                onDeleted={refreshLists}
               />
             ))
           ) : (
@@ -165,8 +166,7 @@ const ShoppingList = () => {
                     },
                   );
 
-                  // 3. Navigate after successful creation
-                  // router.push("/(tabs)/pantry");
+                  refreshLists();
                 } catch (error) {
                   console.error("Error deleting all optional", error);
                 }
@@ -187,6 +187,7 @@ const ShoppingList = () => {
                   setEditingItemId(id);
                   setShowDrawer(true);
                 }}
+                onDeleted={refreshLists}
               />
             ))
           ) : (
@@ -223,8 +224,7 @@ const ShoppingList = () => {
                 method: "DELETE",
               });
 
-              // 3. Navigate after successful creation
-              // router.push("/(tabs)/pantry");
+              refreshLists();
             } catch (error) {
               console.error("Error deleting all", error);
             }

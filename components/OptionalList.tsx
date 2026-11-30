@@ -10,9 +10,10 @@ interface List {
   category: string;
   quantity: string;
   onEdit: (id: string) => void;
+  onDeleted: () => void;
 }
 
-const OptionalList = ({ name, quantity, _id, onEdit }: List) => {
+const OptionalList = ({ name, quantity, _id, onEdit, onDeleted }: List) => {
   const [checked, setChecked] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [position, setPosition] = useState({
@@ -69,14 +70,14 @@ const OptionalList = ({ name, quantity, _id, onEdit }: List) => {
 
         onDelete={async () => {
           try {
-            // 2. Create pantry item
             await request(`/api/shoppingList/delete/${_id}`, {
               method: "DELETE",
             });
 
-            // 3. Navigate after successful creation
+            setMenuVisible(false);
+            onDeleted();
           } catch (error) {
-            console.error("Error deleting recipe:", error);
+            console.error("Error deleting shopping list item:", error);
           }
         }}
       />
