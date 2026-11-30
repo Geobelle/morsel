@@ -190,10 +190,7 @@ const PlanPage = () => {
 
           {/* Calendar */}
           <View>
-            <MealCalendar
-              plannedDates={["2026-11-11", "2026-11-12", "2026-11-14"]}
-              onDateChange={setSelectedDate}
-            />
+            <MealCalendar onDateChange={setSelectedDate} />
           </View>
 
           {/* Planned Meals Header */}

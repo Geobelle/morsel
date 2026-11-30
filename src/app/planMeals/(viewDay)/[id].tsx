@@ -123,8 +123,18 @@ const ViewDay = () => {
                 // We'll connect this next
               }}
 
-              onDelete={() => {
-                // We'll connect this next
+              onDelete={async () => {
+                try {
+                  if (!meal?._id) return;
+
+                  await request(`/api/planMeals/deleteMeal/${meal._id}`, {
+                    method: "DELETE",
+                  });
+
+                  router.push("/planMeals");
+                } catch (error) {
+                  console.error("Error deleting meal:", error);
+                }
               }}
             />
           </View>
@@ -247,8 +257,21 @@ const ViewDay = () => {
                             // We'll connect this next
                           }}
 
-                          onDelete={() => {
-                            // We'll connect this next
+                          onDelete={async () => {
+                            try {
+                              if (!meal?._id) return;
+
+                              await request(
+                                `/api/planMeals/deleteMeal/${meal._id}`,
+                                {
+                                  method: "DELETE",
+                                },
+                              );
+
+                              router.push("/planMeals");
+                            } catch (error) {
+                              console.error("Error deleting meal:", error);
+                            }
                           }}
                         />
                       </View>

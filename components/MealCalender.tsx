@@ -8,7 +8,6 @@ import {
 } from "react-native";
 
 type MealCalendarProps = {
-  plannedDates?: string[];
   onDateChange?: (date: Date) => void;
 };
 
@@ -41,10 +40,7 @@ const ITEM_WIDTH = 58;
 const ITEM_GAP = 8;
 const ITEM_SIZE = ITEM_WIDTH + ITEM_GAP;
 
-export default function MealCalendar({
-  plannedDates = [],
-  onDateChange,
-}: MealCalendarProps) {
+export default function MealCalendar({ onDateChange }: MealCalendarProps) {
   const scrollRef = useRef<ScrollViewInstance | null>(null);
   const hasInitialScrolled = useRef(false);
 
@@ -62,7 +58,6 @@ export default function MealCalendar({
 
   const [calendarWidth, setCalendarWidth] = useState(0);
 
-  // Notify parent when the calendar first opens
   useEffect(() => {
     onDateChange?.(selectedDate);
   }, []);
@@ -72,13 +67,11 @@ export default function MealCalendar({
     year: "numeric",
   });
 
-  // Position today's date in the center when the calendar opens
   const handleCalendarLayout = (width: number) => {
     setCalendarWidth(width);
 
     if (!hasInitialScrolled.current) {
       const todayIndex = 10;
-
       const initialOffset = todayIndex * ITEM_SIZE - (width - ITEM_WIDTH) / 2;
 
       scrollRef.current?.scrollTo({
@@ -90,7 +83,6 @@ export default function MealCalendar({
     }
   };
 
-  // Update displayed month based on the center of the visible calendar
   const handleScrollEnd = (event: any) => {
     const offsetX = event.nativeEvent.contentOffset.x;
 
@@ -104,11 +96,6 @@ export default function MealCalendar({
   };
 
   const selectDate = (date: Date) => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    if (date < today) return;
-
     setSelectedDate(date);
     onDateChange?.(date);
     setDisplayedMonth(date);
@@ -116,14 +103,12 @@ export default function MealCalendar({
 
   return (
     <View className="gap-4">
-      {/* Dynamic month and year */}
       <View className="items-center">
         <Text className="font-heading text-lg text-foreground">
           {monthYear}
         </Text>
       </View>
 
-      {/* Horizontally scrollable calendar */}
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -133,19 +118,11 @@ export default function MealCalendar({
         }
         onMomentumScrollEnd={handleScrollEnd}
         onScrollEndDrag={handleScrollEnd}
-        contentContainerStyle={{
-          gap: ITEM_GAP,
-        }}
+        contentContainerStyle={{ gap: ITEM_GAP }}
       >
         {dates.map((date) => {
           const dateKey = getDateKey(date);
           const isSelected = dateKey === getDateKey(selectedDate);
-          const hasMeals = plannedDates.includes(dateKey);
-
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-
-          const isPastDate = date < today;
 
           const dayName = date.toLocaleDateString("en-US", {
             weekday: "short",
@@ -154,7 +131,6 @@ export default function MealCalendar({
           return (
             <Pressable
               key={dateKey}
-              disabled={isPastDate}
               onPress={() => selectDate(date)}
               className={`w-[58px] h-[76px] rounded-3xl items-center justify-center ${
                 isSelected ? "bg-primary-dark" : "bg-sage-light"
@@ -162,11 +138,7 @@ export default function MealCalendar({
             >
               <Text
                 className={`font-body text-sm ${
-                  isSelected
-                    ? "text-white"
-                    : isPastDate
-                      ? "text-gray-400"
-                      : "text-foreground"
+                  isSelected ? "text-white" : "text-foreground"
                 }`}
               >
                 {dayName}
@@ -174,26 +146,11 @@ export default function MealCalendar({
 
               <Text
                 className={`font-heading text-lg ${
-                  isSelected
-                    ? "text-white"
-                    : isPastDate
-                      ? "text-gray-400"
-                      : "text-foreground"
+                  isSelected ? "text-white" : "text-foreground"
                 }`}
               >
                 {date.getDate()}
               </Text>
-
-              {/* Planned meal indicator */}
-              <View className="h-2 items-center justify-center">
-                {hasMeals && (
-                  <View
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      isSelected ? "bg-white" : "bg-primary-dark"
-                    }`}
-                  />
-                )}
-              </View>
             </Pressable>
           );
         })}
