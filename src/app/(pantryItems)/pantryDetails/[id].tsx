@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import ConfirmModal from "../../../../components/ConfirmModal";
 import { icons } from "../../../../constants/icons";
 import { useApi } from "../../../lib/api";
 
@@ -37,6 +37,30 @@ const PantryDetails = () => {
 
     fetchPantryItems();
   }, []);
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteItem = async () => {
+    setIsDeleting(true);
+
+    try {
+      await request(`/api/pantry/pantryItem/delete/${id}`, {
+        method: "DELETE",
+      });
+
+      setShowDeleteModal(false);
+      router.replace("/(tabs)/pantry");
+    } catch (error) {
+      console.error("Error deleting pantry item:", error);
+      Alert.alert(
+        "Delete failed",
+        "Could not delete this pantry item. Please try again.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <SafeAreaView className="flex-1 p-5 bg-background">
@@ -124,28 +148,25 @@ const PantryDetails = () => {
         </Pressable>
 
         <Pressable
-          onPress={async () => {
-            try {
-              // 2. Create pantry item
-              await request(`/api/pantry/pantryItem/delete/${id}`, {
-                method: "DELETE",
-              });
-
-              // 3. Navigate after successful creation
-              router.push("/(tabs)/pantry");
-            } catch (error) {
-              console.error("Error deleting pantry item:", error);
-            }
-          }}
-
-          className="  items-center flex-row justify-center gap-2  mt-4"
+          onPress={() => setShowDeleteModal(true)}
+          className="border-2 border-red-500 py-4 items-center rounded-full mt-4"
         >
-          <Ionicons name="trash-outline" size={24} color={"#EF4444"} />
-          <Text className="text-xl font-button text-red-500">
-            Delete from pantry
-          </Text>
+          <Text className="text-xl font-button text-red-500">Delete Item</Text>
         </Pressable>
       </ScrollView>
+      <ConfirmModal
+        id="delete-pantry-item-modal"
+        visible={showDeleteModal}
+        title="Delete Pantry Item?"
+        message={`Are you sure you want to delete ${PantryItem?.name || "this item"} from your pantry? This action cannot be undone.`}
+        confirmText="Delete Item"
+        cancelText="Keep Item"
+        loadingText="Deleting..."
+        confirmColor="#D64545"
+        loading={isDeleting}
+        onCancel={() => setShowDeleteModal(false)}
+        onConfirm={handleDeleteItem}
+      />
     </SafeAreaView>
   );
 };

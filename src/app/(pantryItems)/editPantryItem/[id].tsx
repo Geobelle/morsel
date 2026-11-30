@@ -2,6 +2,7 @@ import { useApi } from "@/lib/api";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
+  Alert,
   Image,
   Keyboard,
   Pressable,
@@ -14,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import BottomDrawer from "../../../../components/BottomDrawer";
+import ConfirmModal from "../../../../components/ConfirmModal";
 import ImagePickerComponent from "../../../../components/ImagePicker";
 import PantryCategoryDropdown from "../../../../components/PantryCategoryDropdown";
 import PantryUnitDropDown from "../../../../components/PantryUnitsDropdown";
@@ -77,6 +79,72 @@ const EditPantryItem = () => {
     }
   }, [id]);
 
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSaveChanges = async () => {
+    setIsSaving(true);
+
+    try {
+      let imgUrl = selectedImage || "";
+
+      // Upload only if the image has been changed
+      if (selectedImage && selectedImage !== PantryItem?.image) {
+        const auth = await request("/api/pantry/imagekit-auth");
+        imgUrl = await uploadImage(selectedImage, auth);
+      }
+
+      await request(`/api/pantry/pantryItem/update/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          name: text,
+          quantity: Quantity,
+          unit,
+          category,
+          imgUrl,
+        }),
+      });
+
+      setShowConfirmModal(false);
+
+      router.push({
+        pathname: "/(pantryItems)/pantryDetails/[id]",
+        params: { id },
+      });
+    } catch (error) {
+      console.error("Error updating pantry item:", error);
+      Alert.alert(
+        "Update failed",
+        "Could not update your pantry item. Please try again.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteItem = async () => {
+    setIsDeleting(true);
+
+    try {
+      await request(`/api/pantry/pantryItem/delete/${id}`, {
+        method: "DELETE",
+      });
+
+      setShowDeleteModal(false);
+      router.replace("/(tabs)/pantry");
+    } catch (error) {
+      console.error("Error deleting pantry item:", error);
+      Alert.alert(
+        "Delete failed",
+        "Could not delete this pantry item. Please try again.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
   return (
     <SafeAreaView className="flex-1 p-5 bg-background">
       <ScrollView>
@@ -230,39 +298,7 @@ const EditPantryItem = () => {
             </View>
 
             <Pressable
-              onPress={async () => {
-                try {
-                  let imgUrl = "";
-
-                  // 1. Upload image to ImageKit if one was selected
-                  if (selectedImage) {
-                    const auth = await request("/api/pantry/imagekit-auth");
-
-                    imgUrl = await uploadImage(selectedImage, auth);
-                  }
-
-                  // 2. Update pantry item
-                  await request(`/api/pantry/pantryItem/update/${id}`, {
-                    method: "PATCH",
-                    body: JSON.stringify({
-                      name: text,
-                      quantity: Quantity,
-                      unit: unit,
-                      category: category,
-                      imgUrl: imgUrl,
-                    }),
-                  });
-
-                  // 3. Navigate after successful creation
-                  router.push({
-                    pathname: "/(pantryItems)/pantryDetails/[id]",
-                    params: { id: id },
-                  });
-                } catch (error) {
-                  console.error("Error creating pantry item:", error);
-                }
-              }}
-
+              onPress={() => setShowConfirmModal(true)}
               className="bg-primary-dark py-4 items-center rounded-full mt-6"
             >
               <Text className="text-xl font-button text-background">
@@ -271,29 +307,43 @@ const EditPantryItem = () => {
             </Pressable>
 
             <Pressable
-              onPress={async () => {
-                try {
-                  // 2. Create pantry item
-                  await request(`/api/pantry/pantryItem/delete/${id}`, {
-                    method: "DELETE",
-                  });
-
-                  // 3. Navigate after successful creation
-                  router.push("/(tabs)/pantry");
-                } catch (error) {
-                  console.error("Error deleting pantry item:", error);
-                }
-              }}
-
+              onPress={() => setShowDeleteModal(true)}
               className="border-2 border-red-500 py-4 items-center rounded-full mt-4"
             >
               <Text className="text-xl font-button text-red-500">
-                Delete items
+                Delete Item
               </Text>
             </Pressable>
           </View>
         </TouchableWithoutFeedback>
       </ScrollView>
+      <ConfirmModal
+        id="edit-pantry-item-modal"
+        visible={showConfirmModal}
+        title="Save Changes?"
+        message="Are you sure you want to save the changes made to this pantry item?"
+        confirmText="Save Changes"
+        cancelText="Go Back"
+        loadingText="Saving..."
+        confirmColor="#53765B"
+        loading={isSaving}
+        onCancel={() => setShowConfirmModal(false)}
+        onConfirm={handleSaveChanges}
+      />
+
+      <ConfirmModal
+        id="delete-pantry-item-modal"
+        visible={showDeleteModal}
+        title="Delete Pantry Item?"
+        message={`Are you sure you want to delete ${PantryItem?.name || "this item"} from your pantry? This action cannot be undone.`}
+        confirmText="Delete Item"
+        cancelText="Keep Item"
+        loadingText="Deleting..."
+        confirmColor="#D64545"
+        loading={isDeleting}
+        onCancel={() => setShowDeleteModal(false)}
+        onConfirm={handleDeleteItem}
+      />
     </SafeAreaView>
   );
 };

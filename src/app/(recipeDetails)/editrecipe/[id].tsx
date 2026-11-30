@@ -2,6 +2,7 @@ import { useApi } from "@/lib/api";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
+  Alert,
   Image,
   Keyboard,
   Pressable,
@@ -19,6 +20,7 @@ import ImagePickerComponent from "../../../../components/ImagePicker";
 import IngredientsFields from "../../../../components/IngredientsFields";
 import InstructionsField from "../../../../components/InstructionsField";
 
+import ConfirmModal from "../../../../components/ConfirmModal";
 import { icons } from "../../../../constants/icons";
 import image from "../../../../constants/image";
 import { uploadImage } from "../../../../utils/uploadImage";
@@ -128,6 +130,76 @@ const EditRecipe = () => {
       fetchRecipeDetails();
     }
   }, [id]);
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteItem = async () => {
+    setIsDeleting(true);
+
+    try {
+      await request(`/api/recipes/delete/${id}`, {
+        method: "DELETE",
+      });
+
+      setShowDeleteModal(false);
+      router.push("/(tabs)/recipes");
+    } catch (error) {
+      console.error("Error deleting pantry item:", error);
+      Alert.alert(
+        "Delete failed",
+        "Could not delete this pantry item. Please try again.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSaveChanges = async () => {
+    setIsSaving(true);
+
+    try {
+      let imgUrl = selectedImage || "";
+
+      // Upload only if the image has been changed
+      if (selectedImage && selectedImage !== selectedImage) {
+        const auth = await request("/api/pantry/imagekit-auth");
+        imgUrl = await uploadImage(selectedImage, auth);
+      }
+      await request(`/api/recipes/edit/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          name: name,
+          prepTime: time,
+          category: category,
+          imgUrl: imgUrl,
+          ingredients: ingredients,
+          instructions: instructions.map((step) => ({
+            id: step.id,
+            name: step.text,
+          })),
+        }),
+      });
+
+      setShowConfirmModal(false);
+
+      router.push({
+        pathname: "/(recipeDetails)/recipeDetailsPage/[id]",
+        params: { id },
+      });
+    } catch (error) {
+      console.error("Error updating recipe", error);
+      Alert.alert(
+        "Update failed",
+        "Could not update your recipe. Please try again.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <SafeAreaView className="flex-1 p-5 bg-background">
@@ -316,42 +388,7 @@ const EditRecipe = () => {
             </View>
 
             <Pressable
-              onPress={async () => {
-                try {
-                  let imgUrl = "";
-
-                  // 1. Upload image to ImageKit if one was selected
-                  if (selectedImage) {
-                    const auth = await request("/api/pantry/imagekit-auth");
-
-                    imgUrl = await uploadImage(selectedImage, auth);
-                  }
-
-                  // 2. Update pantry item
-                  await request(`/api/recipes/edit/${id}`, {
-                    method: "PATCH",
-                    body: JSON.stringify({
-                      name: name,
-                      prepTime: time,
-                      category: category,
-                      imgUrl: imgUrl,
-                      ingredients: ingredients,
-                      instructions: instructions.map((step) => ({
-                        id: step.id,
-                        name: step.text,
-                      })),
-                    }),
-                  });
-
-                  // 3. Navigate after successful creation
-                  router.push({
-                    pathname: "/(recipeDetails)/recipeDetailsPage/[id]",
-                    params: { id: id },
-                  });
-                } catch (error) {
-                  console.error("Error editing recipe :", error);
-                }
-              }}
+              onPress={() => setShowConfirmModal(true)}
 
               className="bg-primary-dark py-4 items-center rounded-full mt-6"
             >
@@ -361,19 +398,7 @@ const EditRecipe = () => {
             </Pressable>
 
             <Pressable
-              onPress={async () => {
-                try {
-                  // 2. Create pantry item
-                  await request(`/api/recipes/delete/${id}`, {
-                    method: "DELETE",
-                  });
-
-                  // 3. Navigate after successful creation
-                  router.push("/(tabs)/recipes");
-                } catch (error) {
-                  console.error("Error deleting recipe:", error);
-                }
-              }}
+              onPress={() => setShowDeleteModal(true)}
               className="border-2 border-red-500 py-4 items-center rounded-full mt-4"
             >
               <Text className="text-xl font-button text-red-500">
@@ -383,6 +408,33 @@ const EditRecipe = () => {
           </View>
         </TouchableWithoutFeedback>
       </ScrollView>
+      <ConfirmModal
+        id="edit-recipe-modal"
+        visible={showConfirmModal}
+        title="Save Changes?"
+        message="Are you sure you want to save the changes made to this recipe?"
+        confirmText="Save Changes"
+        cancelText="Go Back"
+        loadingText="Saving..."
+        confirmColor="#53765B"
+        loading={isSaving}
+        onCancel={() => setShowConfirmModal(false)}
+        onConfirm={handleSaveChanges}
+      />
+
+      <ConfirmModal
+        id="delete-recipe-modal"
+        visible={showDeleteModal}
+        title="Are You Sure You Want to Delete Recipe ?"
+        message={`Are you sure you want to delete "${name || "this recipe"}"? This action cannot be undone.`}
+        confirmText="Delete Recipe"
+        cancelText="Keep Recipe"
+        loadingText="Deleting..."
+        confirmColor="#D64545"
+        loading={isDeleting}
+        onCancel={() => setShowDeleteModal(false)}
+        onConfirm={handleDeleteItem}
+      />
     </SafeAreaView>
   );
 };

@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import ConfirmModal from "../../../../components/ConfirmModal";
 import { icons } from "../../../../constants/icons";
 import image from "../../../../constants/image";
 import { useApi } from "../../../lib/api";
@@ -41,6 +42,30 @@ const RecipeDetails = () => {
 
     fetchRecipeDetails();
   }, []);
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteItem = async () => {
+    setIsDeleting(true);
+
+    try {
+      await request(`/api/recipes/delete/${id}`, {
+        method: "DELETE",
+      });
+
+      setShowDeleteModal(false);
+      router.push("/(tabs)/recipes");
+    } catch (error) {
+      console.error("Error deleting pantry item:", error);
+      Alert.alert(
+        "Delete failed",
+        "Could not delete this pantry item. Please try again.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <SafeAreaView className="flex-1 p-5 bg-background">
@@ -92,19 +117,7 @@ const RecipeDetails = () => {
             </Pressable>
 
             <Pressable
-              onPress={async () => {
-                try {
-                  // 2. Create pantry item
-                  await request(`/api/recipes/delete/${id}`, {
-                    method: "DELETE",
-                  });
-
-                  // 3. Navigate after successful creation
-                  router.push("/(tabs)/recipes");
-                } catch (error) {
-                  console.error("Error deleting recipe:", error);
-                }
-              }}
+              onPress={() => setShowDeleteModal(true)}
               className="bg-red-300 rounded-full flex items-center  px-3 py-3"
             >
               <Ionicons name="trash-outline" size={24} color={"#B91C1C"} />
@@ -186,6 +199,19 @@ const RecipeDetails = () => {
           ))}
         </View>
       </ScrollView>
+      <ConfirmModal
+        id="delete-recipe-modal"
+        visible={showDeleteModal}
+        title="Are You Sure You Want to Delete Recipe ?"
+        message={`Are you sure you want to delete ${recipeDetails?.name || "this item"}? This action cannot be undone.`}
+        confirmText="Delete Recipe"
+        cancelText="Keep Recipe"
+        loadingText="Deleting..."
+        confirmColor="#D64545"
+        loading={isDeleting}
+        onCancel={() => setShowDeleteModal(false)}
+        onConfirm={handleDeleteItem}
+      />
     </SafeAreaView>
   );
 };

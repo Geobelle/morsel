@@ -1,7 +1,14 @@
 import { useClerk, useUser } from "@clerk/expo";
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { icons } from "../../../constants/icons";
 import image from "../../../constants/image";
@@ -20,6 +27,17 @@ const Profile = () => {
     } catch {
       setSignOutError("We couldn’t sign you out just now. Please try again.");
     }
+  };
+
+  const handleSupport = () => {
+    const email = "support@morsel.com";
+
+    const subject = encodeURIComponent("Morsel Help & Support");
+    const body = encodeURIComponent(
+      "Hello Morsel Support Team,\n\nI need help with...",
+    );
+
+    Linking.openURL(`mailto:${email}?subject=${subject}&body=${body}`);
   };
 
   const { request } = useApi();
@@ -63,6 +81,24 @@ const Profile = () => {
     fetchRecipes();
   }, []);
 
+  const [mealPlanCount, setMealPlanCount] = useState(0);
+
+  useEffect(() => {
+    const fetchMealPlanCount = async () => {
+      try {
+        const data = await request("/api/planMeals/count", {
+          method: "GET",
+        });
+
+        setMealPlanCount(data.data.count);
+      } catch (error) {
+        console.error("Error fetching meal plan count:", error);
+      }
+    };
+
+    fetchMealPlanCount();
+  }, []);
+
   return (
     <SafeAreaView className="flex-1 p-5 bg-background">
       <View>
@@ -94,10 +130,10 @@ const Profile = () => {
           </View>
           <View className="border-primary border-x px-6 gap-2 w-1/3">
             <Text className="text-center text-primary-dark font-recipe-title text-xl">
-              12
+              {mealPlanCount}
             </Text>
             <Text className="text-center text-foreground font-body">
-              Meal Plans
+              Plan Days
             </Text>
           </View>
           <View className="gap-2 w-1/3">
@@ -208,6 +244,7 @@ const Profile = () => {
           </Pressable>
 
           <Pressable
+            onPress={() => router.push("/settings")}
             accessibilityRole="button"
             className={`my-2  flex-row justify-between items-center p-4 gap-3 border-b-2 border-sage-light  `}
           >
@@ -236,6 +273,7 @@ const Profile = () => {
           </Pressable>
 
           <Pressable
+            onPress={handleSupport}
             accessibilityRole="button"
             className={`my-2  flex-row justify-between items-center p-4 gap-3 border-b-2 border-sage-light   `}
           >

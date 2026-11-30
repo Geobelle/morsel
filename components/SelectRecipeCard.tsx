@@ -20,10 +20,6 @@ const SelectRecipeCard = ({ _id, name, prepTime, image }: ReciepeDetails) => {
   }>();
 
   const handleSelectRecipe = () => {
-    console.log("SELECTED RECIPE ID:", _id);
-    console.log("EDIT MODE:", mode);
-    console.log("EXISTING MEAL ID:", mealId);
-
     // Replacing the recipe in an existing custom meal
     if (mode === "edit" && mealId) {
       router.navigate({

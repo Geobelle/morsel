@@ -135,9 +135,30 @@ const PlanPage = () => {
 
             <MealOptionsMenu
               id={`${mealName.toLowerCase()}-menu`}
-              onEdit={() => {}}
+              onEdit={() => {
+                if (!meal?._id) return;
 
-              onDelete={() => {}}
+                router.push({
+                  pathname: "/planMeals/(editMeal)/[id]",
+                  params: {
+                    id: meal._id,
+                    date: getDateKey(selectedDate),
+                  },
+                });
+              }}
+              onDelete={async () => {
+                try {
+                  if (!meal?._id) return;
+
+                  await request(`/api/planMeals/deleteMeal/${meal._id}`, {
+                    method: "DELETE",
+                  });
+
+                  router.push("/planMeals");
+                } catch (error) {
+                  console.error("Error deleting meal:", error);
+                }
+              }}
             />
           </View>
         ) : (
@@ -265,9 +286,34 @@ const PlanPage = () => {
 
                         <MealOptionsMenu
                           id={`custom-meal-${meal._id}`}
-                          onEdit={() => {}}
+                          onEdit={() => {
+                            if (!meal?._id) return;
 
-                          onDelete={() => {}}
+                            router.push({
+                              pathname: "/planMeals/(editCustomMeal)/[id]",
+                              params: {
+                                id: meal._id,
+                                date: getDateKey(selectedDate),
+                              },
+                            });
+                          }}
+
+                          onDelete={async () => {
+                            try {
+                              if (!meal?._id) return;
+
+                              await request(
+                                `/api/planMeals/deleteMeal/${meal._id}`,
+                                {
+                                  method: "DELETE",
+                                },
+                              );
+
+                              router.push("/planMeals");
+                            } catch (error) {
+                              console.error("Error deleting meal:", error);
+                            }
+                          }}
                         />
                       </View>
                     )}

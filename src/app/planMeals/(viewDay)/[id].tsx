@@ -120,9 +120,16 @@ const ViewDay = () => {
             <MealOptionsMenu
               id={`${mealName.toLowerCase()}-menu`}
               onEdit={() => {
-                // We'll connect this next
-              }}
+                if (!meal?._id) return;
 
+                router.push({
+                  pathname: "/planMeals/(editMeal)/[id]",
+                  params: {
+                    id: meal._id,
+                    date: id,
+                  },
+                });
+              }}
               onDelete={async () => {
                 try {
                   if (!meal?._id) return;
@@ -254,7 +261,15 @@ const ViewDay = () => {
                         <MealOptionsMenu
                           id={`custom-meal-${meal._id}`}
                           onEdit={() => {
-                            // We'll connect this next
+                            if (!meal?._id) return;
+
+                            router.push({
+                              pathname: "/planMeals/(editCustomMeal)/[id]",
+                              params: {
+                                id: meal._id,
+                                date: id,
+                              },
+                            });
                           }}
 
                           onDelete={async () => {
