@@ -23,7 +23,7 @@ const SelectRecipe = () => {
         if (Array.isArray(data.data)) {
           setRecipes(
             data.data.map((item: any) => ({
-              id: item._id,
+              _id: item._id,
               name: item.name,
               image: item.image,
               prepTime: item.prepTime,
@@ -42,11 +42,15 @@ const SelectRecipe = () => {
 
     fetchRecipes();
   }, []);
-  const { category, date, type } = useLocalSearchParams<{
-    category?: string;
-    date: string;
-    type?: string;
-  }>();
+  const { category, date, type, mode, mealId, mealName } =
+    useLocalSearchParams<{
+      category?: string;
+      date: string;
+      type?: string;
+      mode?: string;
+      mealId?: string;
+      mealName?: string;
+    }>();
   const [searchText, setSearchText] = useState("");
 
   const [selectedCategory, setSelectedCategory] = useState(
@@ -101,7 +105,7 @@ const SelectRecipe = () => {
           <FlatList
             data={filteredRecipes}
             renderItem={({ item }) => <SelectRecipeCard {...item} />}
-            keyExtractor={(item) => String(item.id)}
+            keyExtractor={(item) => String(item._id)}
             numColumns={2}
             columnWrapperStyle={{
               justifyContent: "center",

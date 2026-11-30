@@ -136,16 +136,7 @@ const PlanPage = () => {
             <MealOptionsMenu
               id={`${mealName.toLowerCase()}-menu`}
               onEdit={() => {}}
-              onReplaceRecipe={() => {
-                router.push({
-                  pathname: "/planMeals/selectRecipe",
-                  params: {
-                    date: getDateKey(selectedDate),
-                    mealName,
-                  },
-                });
-              }}
-              onAddNote={() => {}}
+
               onDelete={() => {}}
             />
           </View>
@@ -278,16 +269,7 @@ const PlanPage = () => {
                         <MealOptionsMenu
                           id={`custom-meal-${meal._id}`}
                           onEdit={() => {}}
-                          onReplaceRecipe={() => {
-                            router.push({
-                              pathname: "/planMeals/selectRecipe",
-                              params: {
-                                date: getDateKey(selectedDate),
-                                mealName: meal.name,
-                              },
-                            });
-                          }}
-                          onAddNote={() => {}}
+
                           onDelete={() => {}}
                         />
                       </View>

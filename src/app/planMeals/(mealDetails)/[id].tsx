@@ -73,7 +73,7 @@ const MealDetails = () => {
         <View className="flex mb-4 flex-row relative items-start">
           <Pressable
             onPress={() => {
-              router.back();
+              router.push("/planMeals");
             }}
             className="bg-sage-light rounded-full p-3 z-50"
           >
@@ -154,7 +154,30 @@ const MealDetails = () => {
           </Text>
         </Pressable>
 
-        <Pressable className="flex-row gap-2 mt-4 justify-center items-center bg-primary-dark p-4 w-full rounded-full border border-primary">
+        <Pressable
+          onPress={() => {
+            if (!recipe?._id || !selectedMeal) return;
+
+            if (selectedMeal.type === "custom") {
+              router.push({
+                pathname: "/planMeals/(editCustomMeal)/[id]",
+                params: {
+                  id: selectedMeal._id,
+                  date: date,
+                },
+              });
+            } else {
+              router.push({
+                pathname: "/planMeals/(editMeal)/[id]",
+                params: {
+                  id: selectedMeal._id,
+                  date: date,
+                },
+              });
+            }
+          }}
+          className="flex-row gap-2 mt-4 justify-center items-center bg-primary-dark p-4 w-full rounded-full border border-primary"
+        >
           <Ionicons name="pencil-outline" size={20} color="#FBFCFB" />
 
           <Text className="font-button text-xl text-background">Edit Meal</Text>

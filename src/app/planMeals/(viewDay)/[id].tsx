@@ -122,18 +122,7 @@ const ViewDay = () => {
               onEdit={() => {
                 // We'll connect this next
               }}
-              onReplaceRecipe={() => {
-                router.push({
-                  pathname: "/planMeals/selectRecipe",
-                  params: {
-                    date: id,
-                    mealName: mealName,
-                  },
-                });
-              }}
-              onAddNote={() => {
-                // We'll connect this next
-              }}
+
               onDelete={() => {
                 // We'll connect this next
               }}
@@ -257,18 +246,7 @@ const ViewDay = () => {
                           onEdit={() => {
                             // We'll connect this next
                           }}
-                          onReplaceRecipe={() => {
-                            router.push({
-                              pathname: "/planMeals/selectRecipe",
-                              params: {
-                                date: id,
-                                mealName: meal.name,
-                              },
-                            });
-                          }}
-                          onAddNote={() => {
-                            // We'll connect this next
-                          }}
+
                           onDelete={() => {
                             // We'll connect this next
                           }}

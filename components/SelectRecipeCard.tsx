@@ -7,24 +7,47 @@ import {
   useWindowDimensions,
 } from "react-native";
 
-const SelectRecipeCard = ({ id, name, prepTime, image }: ReciepeDetails) => {
+const SelectRecipeCard = ({ _id, name, prepTime, image }: ReciepeDetails) => {
   const { width } = useWindowDimensions();
   const cardWidth = (width - 100) / 2;
 
-  const { date, type } = useLocalSearchParams<{
+  const { date, type, mode, mealId, mealName } = useLocalSearchParams<{
     date: string;
     type?: string;
+    mode?: string;
+    mealId?: string;
+    mealName?: string;
   }>();
 
   const handleSelectRecipe = () => {
+    console.log("SELECTED RECIPE ID:", _id);
+    console.log("EDIT MODE:", mode);
+    console.log("EXISTING MEAL ID:", mealId);
+
+    // Replacing the recipe in an existing custom meal
+    if (mode === "edit" && mealId) {
+      router.navigate({
+        pathname: "/planMeals/(editCustomMeal)/[id]",
+        params: {
+          id: mealId,
+          date,
+          recipeId: String(_id),
+        },
+      });
+
+      return;
+    }
+
+    // Adding a new meal
     router.push({
       pathname:
         type === "custom"
           ? "/planMeals/(addCustomMeal)/[id]"
           : "/planMeals/(addMeal)/[id]",
       params: {
-        id: id,
-        date: date,
+        id: String(_id),
+        date,
+        mealName: mealName ?? "",
       },
     });
   };

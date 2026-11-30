@@ -5,18 +5,10 @@ import { Modal, Pressable, Text, View } from "react-native";
 interface MealOptionsMenuProps {
   id: string;
   onEdit: () => void;
-  onReplaceRecipe: () => void;
-  onAddNote: () => void;
   onDelete: () => void;
 }
 
-const MealOptionsMenu = ({
-  id,
-  onEdit,
-  onReplaceRecipe,
-  onAddNote,
-  onDelete,
-}: MealOptionsMenuProps) => {
+const MealOptionsMenu = ({ id, onEdit, onDelete }: MealOptionsMenuProps) => {
   const menuButtonRef = useRef<React.ElementRef<typeof View>>(null);
 
   const [isOpen, setIsOpen] = useState(false);
@@ -89,30 +81,6 @@ const MealOptionsMenu = ({
               <Ionicons name="create-outline" size={19} color="#53765B" />
 
               <Text className="font-body text-foreground">Edit</Text>
-            </Pressable>
-
-            {/* Replace recipe */}
-            <Pressable
-              onPress={() => handleAction(onReplaceRecipe)}
-              className="flex-row items-center gap-3 px-4 py-3"
-            >
-              <Ionicons name="repeat-outline" size={19} color="#53765B" />
-
-              <Text className="font-body text-foreground">Replace recipe</Text>
-            </Pressable>
-
-            {/* Add note */}
-            <Pressable
-              onPress={() => handleAction(onAddNote)}
-              className="flex-row items-center gap-3 px-4 py-3"
-            >
-              <Ionicons
-                name="document-text-outline"
-                size={19}
-                color="#53765B"
-              />
-
-              <Text className="font-body text-foreground">Add note</Text>
             </Pressable>
 
             <View className="h-px bg-sage-light my-1" />
