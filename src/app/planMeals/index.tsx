@@ -2,12 +2,21 @@ import { useApi } from "@/lib/api";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import ConfirmModal from "../../../components/ConfirmModal";
 import MealCalendar from "../../../components/MealCalender";
 import MealOptionsMenu from "../../../components/MealOptionsMenu";
+import ShoppingListGeneratedModal from "../../../components/ShoppingListGeneratedModal";
 import { icons } from "../../../constants/icons";
 
 export interface Meal {
@@ -38,6 +47,13 @@ const PlanPage = () => {
     null,
   );
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isGeneratingShoppingList, setIsGeneratingShoppingList] =
+    useState(false);
+  const [showGeneratedListModal, setShowGeneratedListModal] = useState(false);
+  const [generatedShoppingItems, setGeneratedShoppingItems] = useState<
+    string[]
+  >([]);
+  const [generatedListMessage, setGeneratedListMessage] = useState("");
 
   const mealTypes = ["Breakfast", "Lunch", "Dinner", "Snacks"];
 
@@ -48,6 +64,161 @@ const PlanPage = () => {
     const day = String(date.getDate()).padStart(2, "0");
 
     return `${year}-${month}-${day}`;
+  };
+
+  const normalizeIngredientName = (name: string) =>
+    name
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .trim()
+      .replace(/\s+/g, " ");
+
+  const generateShoppingList = async () => {
+    if (isGeneratingShoppingList) return;
+
+    setIsGeneratingShoppingList(true);
+    setGeneratedShoppingItems([]);
+    setGeneratedListMessage("");
+
+    try {
+      const dateKey = getDateKey(selectedDate);
+      const mealPlanResponse = await request(
+        `/api/planMeals/getMealByDate/${dateKey}`,
+        { method: "GET" },
+      );
+      const mealPlan = mealPlanResponse.data as MealPlan | null;
+
+      if (!mealPlan?.meals?.length) {
+        setGeneratedListMessage(
+          "There are no planned meals for this date yet.",
+        );
+        setShowGeneratedListModal(true);
+        return;
+      }
+
+      const recipes = await Promise.all(
+        mealPlan.meals.map(async (meal) => {
+          if (!meal.recipe) return null;
+          if (typeof meal.recipe === "object") return meal.recipe;
+
+          const recipeResponse = await request(
+            `/api/recipes/details/${meal.recipe}`,
+            { method: "GET" },
+          );
+          return recipeResponse.data as ReciepeDetails;
+        }),
+      );
+      const assignedRecipes = recipes.filter(
+        (recipe): recipe is ReciepeDetails => recipe !== null,
+      );
+
+      if (assignedRecipes.length === 0) {
+        setGeneratedListMessage(
+          "No recipes are assigned to the planned meals for this date.",
+        );
+        setShowGeneratedListModal(true);
+        return;
+      }
+
+      const ingredientsByName = new Map<string, string>();
+      assignedRecipes.forEach((recipe) => {
+        (recipe.ingredients || []).forEach((ingredient) => {
+          const name = ingredient.name?.trim();
+          const normalizedName = name ? normalizeIngredientName(name) : "";
+          if (normalizedName && !ingredientsByName.has(normalizedName)) {
+            ingredientsByName.set(normalizedName, name);
+          }
+        });
+      });
+
+      if (ingredientsByName.size === 0) {
+        setGeneratedListMessage(
+          "The recipes assigned to this date do not list any ingredients.",
+        );
+        setShowGeneratedListModal(true);
+        return;
+      }
+
+      const [pantryResponse, toBuyResponse, optionalResponse] =
+        await Promise.all([
+          request("/api/pantry/allPantryItems", { method: "GET" }),
+          request("/api/shoppingList/toBuy?category=toBuy", {
+            method: "GET",
+          }),
+          request("/api/shoppingList/toBuy?category=optional", {
+            method: "GET",
+          }),
+        ]);
+
+      const pantryNames = new Set<string>(
+        (pantryResponse.data || [])
+          .map((item: pantryitem) => normalizeIngredientName(item.name || ""))
+          .filter(Boolean),
+      );
+      const shoppingListNames = new Set<string>(
+        [...(toBuyResponse.data || []), ...(optionalResponse.data || [])]
+          .map((item: { name: string }) =>
+            normalizeIngredientName(item.name || ""),
+          )
+          .filter(Boolean),
+      );
+
+      const needsShopping = Array.from(ingredientsByName.entries()).filter(
+        ([normalizedName]) =>
+          !pantryNames.has(normalizedName) &&
+          !shoppingListNames.has(normalizedName),
+      );
+
+      if (needsShopping.length === 0) {
+        setGeneratedListMessage(
+          "All recipe ingredients are already in your pantry or shopping list.",
+        );
+        setShowGeneratedListModal(true);
+        return;
+      }
+
+      const addedNames: string[] = [];
+      const failedNames: string[] = [];
+
+      for (const [, name] of needsShopping) {
+        try {
+          await request("/api/shoppingList/create", {
+            method: "POST",
+            body: JSON.stringify({ name, category: "toBuy", quantity: "" }),
+          });
+          addedNames.push(name);
+        } catch (error) {
+          console.error(`Could not add ${name} to the shopping list:`, error);
+          failedNames.push(name);
+        }
+      }
+
+      setGeneratedShoppingItems(addedNames);
+      if (failedNames.length > 0) {
+        setGeneratedListMessage(
+          addedNames.length > 0
+            ? `Some items could not be added: ${failedNames.join(", ")}.`
+            : "We couldn't add the missing ingredients. Please try again.",
+        );
+      } else if (addedNames.length === 0) {
+        setGeneratedListMessage(
+          "All recipe ingredients are already in your pantry or shopping list.",
+        );
+      }
+      setShowGeneratedListModal(true);
+    } catch (error) {
+      console.error("Error generating shopping list:", error);
+      Alert.alert(
+        "Couldn't Generate Shopping List",
+        error instanceof Error
+          ? error.message
+          : "Please check your connection and try again.",
+      );
+    } finally {
+      setIsGeneratingShoppingList(false);
+    }
   };
 
   // Fetch meals for selected date
@@ -340,10 +511,23 @@ const PlanPage = () => {
           )}
 
           {/* Generate Shopping List */}
-          <Pressable className="bg-primary-dark py-4 items-center rounded-full mt-6">
-            <Text className="text-xl font-button text-background">
-              Generate Shopping List
-            </Text>
+          <Pressable
+            onPress={generateShoppingList}
+            disabled={isGeneratingShoppingList}
+            className="bg-primary-dark py-4 items-center rounded-full mt-6"
+          >
+            {isGeneratingShoppingList ? (
+              <View className="flex-row items-center gap-2">
+                <ActivityIndicator color="#FBFCFB" size="small" />
+                <Text className="text-xl font-button text-background">
+                  Generating...
+                </Text>
+              </View>
+            ) : (
+              <Text className="text-xl font-button text-background">
+                Generate Shopping List
+              </Text>
+            )}
           </Pressable>
         </View>
       </ScrollView>
@@ -366,6 +550,13 @@ const PlanPage = () => {
           }
         }}
         onConfirm={handleDeleteMeal}
+      />
+
+      <ShoppingListGeneratedModal
+        visible={showGeneratedListModal}
+        items={generatedShoppingItems}
+        message={generatedListMessage}
+        onClose={() => setShowGeneratedListModal(false)}
       />
     </SafeAreaView>
   );

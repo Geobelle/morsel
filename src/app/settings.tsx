@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
 
 import { useApi } from "@/lib/api";
 import { useClerk, useUser } from "@clerk/expo";
@@ -40,6 +41,7 @@ const SettingsPage = () => {
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
   const handleSaveName = async () => {
     if (!name.trim()) {
@@ -160,6 +162,40 @@ const SettingsPage = () => {
     }
   };
 
+  const handlePickProfileImage = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (result.canceled) return;
+
+      const imageUri = result.assets[0].uri;
+
+      setIsUploadingPhoto(true);
+
+      await user?.setProfileImage({
+        file: imageUri,
+      });
+
+      await user?.reload();
+
+      Alert.alert("Success", "Your profile picture has been updated.");
+    } catch (error) {
+      console.error("Profile image upload error:", error);
+
+      Alert.alert(
+        "Upload failed",
+        "Unable to update your profile picture. Please try again.",
+      );
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView
@@ -190,14 +226,35 @@ const SettingsPage = () => {
         {/* Profile */}
         <View className="items-center mb-6">
           <View className="relative">
-            <Image
-              source={require("../../assets/images/Group 5.png")}
-              className="w-24 h-24 rounded-full"
-              resizeMode="cover"
-            />
+            {user?.imageUrl ? (
+              <Image
+                source={{ uri: user.imageUrl }}
+                className="w-24 h-24 rounded-full"
+                resizeMode="cover"
+              />
+            ) : (
+              <View className="w-24 h-24 rounded-full bg-primary items-center justify-center">
+                <Text className="text-white text-3xl font-bold">
+                  {(
+                    user?.firstName?.[0] ||
+                    user?.fullName?.[0] ||
+                    user?.primaryEmailAddress?.emailAddress?.[0] ||
+                    "?"
+                  ).toUpperCase()}
+                </Text>
+              </View>
+            )}
 
-            <Pressable className="absolute bottom-0 right-0 bg-primary-dark p-2 rounded-full border-2 border-background">
-              <Ionicons name="camera" size={16} color="#FFFFFF" />
+            <Pressable
+              onPress={handlePickProfileImage}
+              disabled={isUploadingPhoto}
+              className="absolute bottom-0 right-0 bg-primary-dark p-2 rounded-full border-2 border-background"
+            >
+              <Ionicons
+                name={isUploadingPhoto ? "hourglass-outline" : "camera"}
+                size={16}
+                color="#FFFFFF"
+              />
             </Pressable>
           </View>
           <View className="flex-row items-center gap-2 mt-3">
