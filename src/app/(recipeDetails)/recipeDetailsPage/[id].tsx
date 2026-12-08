@@ -73,7 +73,7 @@ const RecipeDetails = () => {
         <View className="flex mb-4 flex-row relative items-start">
           <Pressable
             onPress={() => {
-              router.back();
+              router.push("/(tabs)/recipes");
             }}
             className="bg-sage-light rounded-full p-3 z-50"
           >
